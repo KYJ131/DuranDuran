@@ -23,6 +23,36 @@
     const lv = {}; for (const k of ['love','study','health']) lv[k] = Object.fromEntries(order(k).map((id, i) => [id, i < 3 ? 0 : i < 7 ? 1 : i < 10 ? 2 : 3]));
     return memo[date] = { rank:order('all'), lv, at, lit, moon, moonSign:sign('moon'), signs:Object.fromEntries(Object.keys(BODY).map(k => [k, sign(k)])), back };
   }
-  const api = { sky, IDS, NAMES };
+  // 오늘 밤하늘: 도시에서 밤 9시에 보이는 달, 행성, 황도 별자리와 해, 달이 뜨고 지는 때
+  const CITY = { 서울:[37.57,126.98], 인천:[37.46,126.71], 춘천:[37.88,127.73], 강릉:[37.75,128.88], 대전:[36.35,127.38], 대구:[35.87,128.6], 광주:[35.16,126.85], 부산:[35.18,129.08], 제주:[33.5,126.53] };
+  const CENTER = [[2.6,21],[4.7,16],[7.1,23],[8.6,20],[10.7,13],[13.4,-4],[15.2,-15],[16.9,-27],[19.1,-28],[21,-18],[22.3,-11],[.5,13]]; // 실제 별자리 한가운데 (적경 시, 적위 도)
+  const DIR = ['북','북동','동','남동','남','남서','서','북서'], dir = az => DIR[Math.round(az / 45) % 8];
+  const PLANET = { moon:'달', mercury:'수성', venus:'금성', mars:'화성', jupiter:'목성', saturn:'토성' };
+  const SHOWERS = [[1,3,'사분의자리',80],[4,22,'거문고자리',18],[5,5,'물병자리 에타',50],[8,12,'페르세우스자리',100],[10,21,'오리온자리',20],[11,17,'사자자리',15],[12,13,'쌍둥이자리',120]]; // [달, 날(그 밤부터 다음 날 새벽), 이름, 아주 좋은 조건에서 한 시간에 보이는 수]
+  const kst = t => { if (!t) return ''; const d = new Date(+t.date + 9 * 36e5); return `${d.getUTCHours()}시 ${String(d.getUTCMinutes()).padStart(2, '0')}분`; };
+  // 고른 시각(20은 저녁 8시, 27은 새벽 3시)에 달, 행성, 황도 별자리가 있는 높이와 방향. 지평선 아래도 함께 준다
+  function places(date, city = '서울', hour = 21) {
+    const [la, lo] = CITY[city] || CITY.서울, ob = new A.Observer(la, lo, 50), t = new Date(Date.parse(date + 'T00:00:00Z') + (hour - 9) * 36e5), hz = (ra, dec) => A.Horizon(t, ob, ra, dec, 'normal'), out = [];
+    for (const [k, b] of Object.entries(BODY)) { if (k === 'sun') continue; const q = A.Equator(b, t, ob, true, true), h = hz(q.ra, q.dec); out.push({ k, n:PLANET[k], alt:h.altitude, az:h.azimuth, dir:dir(h.azimuth) }); }
+    CENTER.forEach(([ra, dec], i) => { const h = hz(ra, dec); out.push({ k:IDS[i], sign:true, n:NAMES[i], alt:h.altitude, az:h.azimuth, dir:dir(h.azimuth) }); });
+    return out;
+  }
+  // 별을 돌릴 때 쓰는 항성시와 위도, 그 시각의 해
+  function frame(date, city = '서울', hour = 21) { const [la, lo] = CITY[city] || CITY.서울, ob = new A.Observer(la, lo, 50), t = new Date(Date.parse(date + 'T00:00:00Z') + (hour - 9) * 36e5), q = A.Equator('Sun', t, ob, true, true), h = A.Horizon(t, ob, q.ra, q.dec, 'normal'); return { lst:((A.SiderealTime(t) * 15 + lo) % 360 + 360) % 360, lat:la, sun:{ alt:h.altitude, az:h.azimuth } }; }
+  // 해 지는 시각과 다음 날 해 뜨는 시각. 24를 넘으면 다음 날이다
+  function span(date, city = '서울') { const [la, lo] = CITY[city] || CITY.서울, ob = new A.Observer(la, lo, 50), z = Date.parse(date + 'T00:00:00Z') - 9 * 36e5, noon = new Date(z + 12 * 36e5), set = A.SearchRiseSet('Sun', ob, -1, noon, 1), up = A.SearchRiseSet('Sun', ob, 1, noon, 1); return [set, up].map(e => (+e.date - z) / 36e5); }
+  function night(date, city = '서울', hour = 21) {
+    const [la, lo] = CITY[city] || CITY.서울, ob = new A.Observer(la, lo, 50), noon = new Date(date + 'T03:00:00Z'), t = new Date(Date.parse(date + 'T00:00:00Z') + (hour - 9) * 36e5), out = [];
+    const hz = (ra, dec) => A.Horizon(t, ob, ra, dec, 'normal');
+    for (const [k, b] of Object.entries(BODY)) { if (k === 'sun') continue; const q = A.Equator(b, t, ob, true, true), h = hz(q.ra, q.dec); if (h.altitude > 7) out.push({ k, n:PLANET[k], alt:h.altitude, az:h.azimuth, dir:dir(h.azimuth) }); }
+    CENTER.forEach(([ra, dec], i) => { const h = hz(ra, dec); if (h.altitude > 12) out.push({ k:'sign', id:IDS[i], n:NAMES[i], alt:h.altitude, az:h.azimuth, dir:dir(h.azimuth) }); });
+    const set = A.SearchRiseSet('Sun', ob, -1, noon, 1), rise = A.SearchRiseSet('Moon', ob, 1, noon, 1), down = A.SearchRiseSet('Moon', ob, -1, noon, 1), s = sky(date);
+    return { list:out.sort((a, b) => b.alt - a.alt), sunset:kst(set), moonrise:kst(rise), moonset:kst(down), moon:s.moon, lit:Math.round(A.Illumination('Moon', t).phase_fraction * 100) };
+  }
+  function shower(date) { // 다음 유성우. 날짜는 해마다 비슷한 때를 쓴다
+    const now = Date.parse(date), y = +date.slice(0, 4), l = SHOWERS.flatMap(([m, d, n, c]) => [y, y + 1].map(v => ({ n:n + ' 유성우', c, t:Date.UTC(v, m - 1, d) }))).filter(x => x.t >= now).sort((a, b) => a.t - b.t)[0], day = new Date(l.t).toISOString().slice(0, 10), lit = Math.round(A.Illumination('Moon', new Date(l.t + 15 * 36e5)).phase_fraction * 100);
+    return { name:l.n, date:day, days:Math.round((l.t - now) / 864e5), count:l.c, lit };
+  }
+  const api = { sky, night, places, frame, span, shower, CITY, IDS, NAMES };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Sky = A ? api : null;
 })(typeof self === 'object' ? self : globalThis);

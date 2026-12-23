@@ -57,9 +57,9 @@ function paintDay(cv,e,instant,done){
   const w=cv.width=720,h=cv.height=1280,x=cv.getContext('2d'),r=rng(e.date+e.emos.join()+e.text),cs=e.emos.map(i=>EM(i).c);
   sky(x,w,h,cs,r);return run([drawGalaxy(x,w*.5,h*.5,w*.46,cs,EM(e.emos[0]).shape,r,6500)],instant,done);
 }
-function paintMonth(cv,list,instant,done){
-  const w=cv.width=720,h=cv.height=1280,x=cv.getContext('2d'),r=rng(list.map(e=>e.date+e.emos).join()),n=list.length;
-  sky(x,w,h,list.map(e=>EM(e.emos[0]).c),r);
+function paintMonth(cv,list,instant,done,k=1){
+  cv.width=720*k;cv.height=1280*k;const w=720,h=1280,x=cv.getContext('2d'),r=rng(list.map(e=>e.date+e.emos).join()),n=list.length;
+  x.scale(k,k);sky(x,w,h,list.map(e=>EM(e.emos[0]).c),r);
   const pts=[];
   for(const e of list){let best,bd=-1;for(let k=0;k<30;k++){const p=[w*(.1+r()*.8),h*(.07+r()*.86)],d=Math.min(1e9,...pts.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1])));if(d>bd){bd=d;best=p}}pts.push(best)}
   const base=Math.min(290,Math.sqrt(w*h/n)*.78);

@@ -2,7 +2,7 @@
 const { test, before, after } = require('node:test'), assert = require('node:assert'), http = require('http'), { spawn } = require('child_process');
 let gem, mode = 'ok', calls = [], up = {};
 const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
-const FULL = { detail:'총운이에요.', act:'하늘 보기', topic:'오늘은 어땠나요?', love:'연애운이에요.', study:'학업운이에요.', health:'건강운이에요.', emotions:['joy','envy'], say:'재밌었겠다.', tone:'금빛', galaxy:'금빛 은하야.', names:['가','나','다'], risk:false, title:'편지', text:'안녕, 나 두란이야.' };
+const FULL = { detail:'총운이에요.', topic:'오늘은 어땠나요?', love:'연애운이에요.', study:'학업운이에요.', health:'건강운이에요.', emotions:['joy','envy'], say:'재밌었겠다.', tone:'금빛', galaxy:'금빛 은하야.', names:['가','나','다'], risk:false, title:'편지', text:'안녕, 나 두란이야.' };
 const run = env => new Promise(ok => { const p = spawn('node', ['dev.js'], { cwd:__dirname + '/..', env:{ PATH:process.env.PATH, PORT:'0', GEMINI_BASE:`http://localhost:${gem.address().port}/`, ...env } }); p.stdout.on('data', d => ok({ p, url:String(d).trim() })); });
 before(async () => {
   gem = http.createServer(async (q, r) => { let b = ''; for await (const c of q) b += c; b = JSON.parse(b); calls.push({ url:q.url, key:q.headers['x-goog-api-key'], b });
@@ -11,21 +11,20 @@ before(async () => {
     if (mode === 'old' && b.generationConfig.responseFormat) return send(400, { error:{ status:'INVALID_ARGUMENT' } });
     if (mode === 'gone' && q.url.includes('3.1-flash-lite')) return send(404, {});
     if (mode === 'junk') return send(200, { candidates:[{ content:{ parts:[{ text:'음' }] } }] });
+    if (mode === 'moon' || (mode === 'moon1' && calls.length === 1)) return send(200, { candidates:[{ content:{ parts:[{ text:JSON.stringify({ ...FULL, detail:'쌍둥이자리 달처럼 가벼운 안부를 건네봐요.' }) }] } }] });
     send(200, { candidates:[{ content:{ parts:[{ text:JSON.stringify(FULL) }] } }] }); });
   await new Promise(ok => gem.listen(0, ok));
-  up = { on:await run({ GEMINI_API_KEY:'k', DIARY_AI:'on' }), off:await run({ GEMINI_API_KEY:'k' }), none:await run({}) };
+  up = { on:await run({ GEMINI_API_KEY:'k' }), off:await run({ GEMINI_API_KEY:'k' }), none:await run({}) };
 });
 after(() => { Object.values(up).forEach(x => x.p.kill()); gem.close(); });
 const f = (s, sign, d = today) => fetch(`${up[s].url}/api/fortune?date=${d}&sign=${sign}`);
-const post = (s, path, body, origin = up[s].url) => fetch(up[s].url + path, { method:'POST', headers:{ 'content-type':'application/json', origin }, body:JSON.stringify(body) });
-test('상태', async () => { assert.deepEqual(await (await fetch(up.on.url + '/api/status')).json(), { gemini:true, diary:true, ask:false }); assert.deepEqual(await (await fetch(up.off.url + '/api/status')).json(), { gemini:true, diary:false, ask:false }); assert.deepEqual(await (await fetch(up.none.url + '/api/status')).json(), { gemini:false, diary:false, ask:false }); });
+test('상태', async () => { assert.deepEqual(await (await fetch(up.on.url + '/api/status')).json(), { gemini:true, ask:false, paint:false }); assert.deepEqual(await (await fetch(up.none.url + '/api/status')).json(), { gemini:false, ask:false, paint:false }); });
+test('일기를 받는 주소가 없다', async () => { for (const p of ['diary','letter']) assert.equal((await fetch(up.on.url + '/api/' + p, { method:'POST', body:'{}' })).status, 404); });
+test('벡터DB가 없으면 아침 행동은 503', async () => assert.equal((await fetch(up.on.url + '/api/morning?date=' + today)).status, 503));
 test('운세는 한 번만 묻고 나눠 쓴다', async () => { calls = []; const a = await Promise.all([f('off','leo'), f('off','leo')]); for (const r of a) { assert.equal(r.status, 200); assert.equal((await r.json()).detail, '총운이에요.'); } assert.equal(calls.length, 1); assert.equal(calls[0].key, 'k'); assert.match(calls[0].b.contents[0].parts[0].text, /사자자리/); assert.match((await f('off','leo')).headers.get('cache-control'), /s-maxage/); });
 test('잘못된 요청은 제미나이까지 가지 않는다', async () => { calls = []; for (const r of [await f('on','dragon'), await f('on','leo','2020-01-01'), await f('on','leo','x')]) assert.equal(r.status, 400); assert.equal(calls.length, 0); });
 test('요청 형식이나 모델이 바뀌어도 다시 시도한다', async () => { mode = 'old'; assert.equal((await f('on','aries')).status, 200); mode = 'gone'; assert.equal((await f('on','taurus')).status, 200); mode = 'ok'; });
 test('사용량 초과와 이상한 답은 저장하지 않는다', async () => { mode = 'busy'; assert.equal((await f('on','gemini')).status, 429); mode = 'junk'; assert.equal((await f('on','gemini')).status, 502); mode = 'ok'; assert.equal((await f('on','gemini')).status, 200); });
+test('뜻 모를 별자리 달 이야기는 다시 쓰게 하고, 또 섞이면 쓰지 않는다', async () => { mode = 'moon1'; calls = []; assert.equal((await (await f('on','virgo')).json()).detail, '총운이에요.'); assert.equal(calls.length, 2); mode = 'moon'; assert.equal((await f('on','libra')).status, 502); mode = 'ok'; });
 test('키가 없으면 503', async () => assert.equal((await f('none','leo')).status, 503));
-test('일기는 켠 서버의 같은 주소에서만', async () => { calls = []; assert.equal((await post('off','/api/diary',{ text:'일기' })).status, 403); assert.equal((await post('off','/api/letter',{ ym:'2026-12', days:[{ d:1, emos:['joy'], text:'일기' }] })).status, 403); assert.equal((await post('on','/api/diary',{ text:'일기' }, 'https://evil.example')).status, 403); assert.equal(calls.length, 0);
-  assert.equal((await (await post('on','/api/diary',{ text:'달고나' })).json()).emotions[0], 'joy'); assert.equal((await (await post('on','/api/letter',{ ym:'2026-12', days:[{ d:1, emos:['joy','x'], text:'일기' }] })).json()).title, '편지'); });
-test('한 사람이 1분에 10번까지', async () => { let n = 0; for (let i = 0; i < 12; i++) if ((await post('on','/api/diary',{ text:'일기' })).status === 429) n++; assert.ok(n > 0); });
 test('폴더 밖 파일은 주지 않는다', async () => assert.equal((await fetch(up.on.url + '/..%2f.env.example')).status, 404));
-test('감정 이름이 앱과 같다', () => { const { EMO } = require('../api/diary.js'), src = require('fs').readFileSync(__dirname + '/../public/data.js', 'utf8'); for (const k in EMO) assert.ok(src.includes(`id:'${k}', n:'${EMO[k][0]}'`), k); });

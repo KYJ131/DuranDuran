@@ -1,0 +1,8 @@
+// 두란이의 기억과 밤하늘 계산
+const { test } = require('node:test'), assert = require('node:assert'), M = require('../public/memory.js'), Sky = require('../public/sky.js');
+const L = [['2026-10-03','친구랑 사소한 일로 다퉜다. 화가 났다.',['angry']],['2026-10-05','다퉜던 친구랑 화해했다. 맛있는 걸 먹었다.',['joy']],['2026-10-08','버스를 놓쳐서 비를 맞았다.',['annoy']],['2026-10-12','집에서 빨래를 했다.',['plain']],['2026-10-20','시험 범위가 넓어서 걱정이다.',['worry']]].map(([date, text, emos]) => ({ date, text, emos }));
+test('비슷했던 날과 그 뒤에 나아진 날을 찾는다', () => { const r = M.similar(L, { date:'2026-11-02', text:'친구랑 또 다퉜다. 화가 난다.', emos:['angry'] }); assert.equal(r.entry.date, '2026-10-03'); assert.ok(r.topics.includes('친구')); assert.equal(r.after.days, 2); });
+test('관계없는 날, 뒷날, 힘든 날은 떠올리지 않는다', () => { assert.equal(M.similar(L, { date:'2026-11-02', text:'고양이를 봤다.', emos:['joy'] }), null); assert.equal(M.similar(L, { date:'2026-10-01', text:'친구랑 다퉜다.', emos:['angry'] }), null); assert.equal(M.similar([{ date:'2026-10-01', text:'친구 때문에 죽고 싶다', emos:['sad'] }], { date:'2026-10-09', text:'친구를 만났다', emos:['joy'] }, { test:t => /죽고 싶/.test(t) }), null); });
+test('기분은 최근 닷새만 본다', () => { assert.equal(M.mood(L, '2026-10-20'), 'tense'); assert.equal(M.mood(L, '2026-12-01'), 'calm'); assert.equal(M.mood([{ date:'2026-10-19', emos:['tired'] }], '2026-10-20'), 'tired'); });
+test('뒤집힌 말은 뺀다', () => { assert.ok(!/기쁘/.test(M.plainText('하나도 기쁘지 않았다'))); });
+test('밤하늘과 유성우', () => { for (const c in Sky.CITY) { const n = Sky.night('2026-12-23', c); assert.match(n.sunset, /^17시/); assert.ok(n.list.some(x => x.n === '달')); } assert.equal(Sky.shower('2026-12-23').date, '2027-01-03'); assert.equal(Sky.shower('2027-01-03').days, 0); assert.equal(Sky.shower('2027-12-14').date, '2028-01-03'); });
