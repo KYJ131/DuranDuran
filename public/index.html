@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>두란두란</title>
+<meta name="claude:search" content="별자리 하루 운세와 감정 일기를 잇는 휴대폰용 웹앱. 은하수 우물을 저어 오늘의 운세를 보고, 일기를 쓰면 감정 색으로 은하가 그려지며, 한 달치가 모이면 월간 결산을 보여준다. 우주복 해달 캐릭터와 보랏빛 밤하늘 화면. 무드 트래커, 다이어리, 호로스코프.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600..800&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div id="app"><div id="sky" aria-hidden="true"></div><div id="art"><canvas id="cv" role="img" width="720" height="1280"></canvas></div>
+<main id="view" class="view"></main><div id="ghost" class="view" aria-hidden="true"></div><nav id="nav" hidden></nav>
+<div id="modal" hidden></div><div id="toast" role="status"></div></div>
+<script src="astronomy.js"></script><script src="sky.js"></script><script src="data.js"></script><script src="galaxy.js"></script><script src="store.js"></script><script src="app.js"></script>
+</body></html>

@@ -1,0 +1,8 @@
+{
+  "name": "duranduran",
+  "version": "1.0.0",
+  "private": true,
+  "description": "두란두란: 별자리 운세와 감정 일기",
+  "scripts": { "start": "node dev.js", "test": "node --test" },
+  "engines": { "node": ">=20.12" }
+}
