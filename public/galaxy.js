@@ -13,14 +13,18 @@ function glint(x,cx,cy,r,c){x.strokeStyle=css(c,.75);x.lineWidth=Math.max(.6,r*.
 // 은하 하나: 모양별로 입자의 위치를 정한다. 중심에서 바깥으로 자라나도록 조금씩 나눠 그린다
 function* drawGalaxy(x,cx,cy,R,hexes,shape,r,n){
   const cs=hexes.map(glow),main=cs[0],subs=cs.length>1?cs.slice(1):[mix(main,[255,255,255],.35)];
-  const N=()=>(r()+r()+r()-1.5)/1.5,tilt=(r()-.5)*1.2,sq=shape==='heart'?.95:.55+r()*.25,arms=2+(r()*2|0),dir=r()<.5?-1:1;
-  const put=(px,py)=>{const c=Math.cos(tilt*(shape==='heart'?.25:1)),s=Math.sin(tilt*(shape==='heart'?.25:1));py*=sq;return[cx+px*c-py*s,cy+px*s+py*c]};
+  const N=()=>(r()+r()+r()-1.5)/1.5,hrt=shape==='heart',dir=r()<.5?-1:1,
+    // 같은 감정이라도 날마다 다른 은하가 되도록 기울기, 팔, 감긴 정도, 두께, 크기를 바꾼다
+    tilt=hrt?(r()-.5)*.6:(r()-.5)*Math.PI*(shape==='crescent'?1.7:1),sq=hrt?.86+r()*.18:.38+r()*.52,arms=2+(r()*r()*4|0),wind=2.6+r()*4.2,wide=.035+r()*.06,bar=r()<.4?.16+r()*.16:0,
+    rad=.5+r()*.3,thick=.1+r()*.14,twin=r()<.45?.25+r()*.15:0,long=2.3+r()*2.2,rays=3+(r()*6|0),deep=.25+r()*.35,hollow=.15+r()*.5;
+  R*=.86+r()*.18;
+  const put=(px,py)=>{const c=Math.cos(tilt),s=Math.sin(tilt);py*=sq;return[cx+px*c-py*s,cy+px*s+py*c]};
   const at=t=>{ // t: 중심 0, 바깥 1
-    if(shape==='spiral'){const k=(r()*arms|0)*Math.PI*2/arms,a=k+dir*t*5.2,w=.05+.13*t;return[Math.cos(a)*t+N()*w,Math.sin(a)*t+N()*w]}
-    if(shape==='heart'){const a=r()*Math.PI*2,q=.25+Math.sqrt(t)*.75,w=.05;return[q*16*Math.sin(a)**3/17+N()*w,-q*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/17+N()*w]}
-    if(shape==='ring'){const a=r()*Math.PI*2,q=r()<.25?t*.3:.72+N()*.2;return[Math.cos(a)*q,Math.sin(a)*q]}
-    if(shape==='crescent'){const a=-1.9+r()*3.4,q=.75+N()*.28*(1-Math.abs(a+.2)/2.2);return[Math.cos(a)*q-.15+N()*.05,Math.sin(a)*q+N()*.05]}
-    const a=r()*Math.PI*2,q=t**.8*(.55+.45*Math.abs(Math.sin(a*3.5+tilt)));return[Math.cos(a)*q+N()*.06,(Math.sin(a)*q+N()*.06)*1.25]
+    if(shape==='spiral'){if(t<bar){const q=(r()*2-1)*bar;return[q,N()*.045]}const k=(r()*arms|0)*Math.PI*2/arms,a=k+dir*(t-bar)*wind,w=wide+.13*t;return[Math.cos(a)*t+N()*w,Math.sin(a)*t+N()*w]}
+    if(shape==='heart'){const a=r()*Math.PI*2,q=hollow+Math.sqrt(t)*(1-hollow),w=.05;return[q*16*Math.sin(a)**3/17+N()*w,-q*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/17+N()*w]}
+    if(shape==='ring'){const a=r()*Math.PI*2,q=r()<.22?t*.24:twin&&r()<.35?twin+N()*.06:rad+N()*thick;return[Math.cos(a)*q,Math.sin(a)*q]}
+    if(shape==='crescent'){const u=r()*2-1,a=dir*u*long/2,q=.72+dir*u*(rad-.65)+N()*(.12+thick)*(1-Math.abs(u)*.8);return[Math.cos(a)*q-.2+N()*.05,Math.sin(a)*q+N()*.05]}
+    const a=r()*Math.PI*2,q=t**.8*(1-deep+deep*Math.abs(Math.sin(a*rays/2)));return[Math.cos(a)*q+N()*.06,(Math.sin(a)*q+N()*.06)*1.25]
   };
   const pick=t=>r()<.62-t*.25?main:subs[r()*subs.length|0];
   const FR=80; // 나눠 그리는 횟수
