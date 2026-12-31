@@ -21,5 +21,7 @@ test('이상한 답은 502, 키가 틀리면 503', async () => { mode = 'junk'; 
 test('무료 한도가 끝나면 429를 주고 잠시 다시 묻지 않는다', async () => { mode = 'full'; calls = []; assert.equal((await ask('b', ok, '9')).status, 429); mode = 'ok'; assert.equal((await ask('b', ok, '9')).status, 429); assert.equal(calls.length, 1); });
 test('값에 다른 글자가 섞여도 필요한 것만 골라 쓴다', async () => { mode = 'ok'; calls = []; assert.equal((await ask('messy', ok)).status, 200); assert.equal(calls[0].auth, 'Bearer ' + TOK); assert.ok(calls[0].url.includes(`/${ID}/`)); });
 test('토큰이 아예 아니면 이유를 알려 준다', async () => { const r = await ask('wrong', ok); assert.equal(r.status, 503); assert.equal((await r.json()).why, 'token_format'); });
-test('그림 번호를 받지 않으면 빼고 다시 부탁한다', async () => { mode = 'noseed'; calls = []; assert.equal((await ask('messy', ok)).status, 200); assert.equal(calls.length, 2); mode = 'ok'; });
+test('그림 번호를 받지 않으면 빼고 다시 부탁한다', async () => { mode = 'noseed'; calls = []; assert.equal((await ask('messy', ok)).status, 200); assert.equal(calls.length, 3); mode = 'ok'; });
 test('같은 감정도 번호마다 다른 모양을 부탁한다', () => { const S = new Set(); for (let i = 1; i <= 300; i++) S.add(promptOf(['#FFC302'], i * 7919)); assert.ok(S.size > 100, String(S.size)); });
+test('잠깐 거절되면 다시 부탁한다', async () => { mode = 'bad'; calls = []; setTimeout(() => mode = 'ok', 300); assert.equal((await ask('messy', ok, '20')).status, 200); assert.equal(calls.length, 2); });
+test('하트 은하는 기울이지 않는다', () => { for (let i = 1; i < 200; i++) assert.match(promptOf(['#FFB0C0'], i), /seen face-on/); });

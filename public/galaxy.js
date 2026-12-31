@@ -57,9 +57,11 @@ function sky(x,w,h,hexes,r){
   x.globalCompositeOperation='source-over';
 }
 const EM=id=>EMOS.find(e=>e.id===id);
+// 아래쪽은 글과 버튼이 덮으므로, 비어 있는 자리의 가운데(위에서 40%)에 은하를 둔다. 하트는 아래가 길어 조금 더 올린다
+const MID=.4;
 function paintDay(cv,e,instant,done){
-  const w=cv.width=720,h=cv.height=1280,x=cv.getContext('2d'),r=rng(e.date+e.emos.join()+e.text),cs=e.emos.map(i=>EM(i).c);
-  sky(x,w,h,cs,r);return run([drawGalaxy(x,w*.5,h*.5,w*.46,cs,EM(e.emos[0]).shape,r,6500)],instant,done);
+  const w=cv.width=720,h=cv.height=1280,x=cv.getContext('2d'),r=rng(e.date+e.emos.join()),cs=e.emos.map(i=>EM(i).c);
+  sky(x,w,h,cs,r);return run([drawGalaxy(x,w*.5,h*MID-(EM(e.emos[0]).shape==='heart'?40:0),w*.46,cs,EM(e.emos[0]).shape,r,6500)],instant,done);
 }
 function paintMonth(cv,list,instant,done,k=1){
   cv.width=720*k;cv.height=1280*k;const w=720,h=1280,x=cv.getContext('2d'),r=rng(list.map(e=>e.date+e.emos).join()),n=list.length;
