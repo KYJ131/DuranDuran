@@ -30,9 +30,9 @@ async function saveIcs(name, id, title, note, from, mins, alarm) { const f = d =
 // 일기를 쓴 뒤: 비슷했던 날 떠올리기
 function recall(e) {
   if (!e || skipSad.test(e.text)) return ''; const r = Memory.similar(Object.values(entries()), e, skipSad); if (!r) return '';
-  const p = r.entry, d = day(p.date), name = `${d.getMonth()+1}월 ${d.getDate()}일`, up = i => Memory.UP[i] > 0, lead = EM(p.emos[0]).n, same = r.topics[0] || r.words[0];
-  const say = up(p.emos[0]) ? `${name}에도 비슷한 이야기가 있었어. 그날은 '${lead}' 별이 떴더라!` : r.after ? `${name}에도 비슷한 날이 있었어. 그런데 ${r.after.days===1?'다음 날':r.after.days===2?'이틀 뒤':'사흘 뒤'}엔 '${EM(r.after.entry.emos[0]).n}' 별이 떴더라.` : `${name}에도 이런 날이 있었어. 그날도 잘 지나왔네.`;
-  return `<div class="bubble mem"><p>${say}${p.did ? ` 그날은 '${esc(p.did)}'도 해냈고!` : ''}</p><p class="why">${same ? `둘 다 '${esc(same)}' 이야기` : ''}${same && r.emos[0] ? ' · ' : ''}${r.emos[0] ? `같은 감정 '${EM(r.emos[0]).n}'` : ''}</p><button class="lnk" data-a="day" data-v="${p.date}">그날의 일기 보기</button></div>`;
+  const p = r.entry, d = day(p.date), name = `${d.getMonth()+1}월 ${d.getDate()}일`;
+  const say = Memory.UP[p.emos[0]] > 0 ? `${name}에도 비슷한 이야기가 있었어` : r.after ? `${name}에도 이랬지만, ${r.after.days===1?'다음 날':r.after.days===2?'이틀 뒤':'사흘 뒤'}엔 웃었어` : `${name}에도 이런 날을 잘 지나왔어`;
+  return `<button class="mem" data-a="day" data-v="${p.date}" aria-label="${say}. 그날의 일기 보기"><span>${say}</span>${ic(I.next)}</button>`;
 }
 
 /* ---------- 두란이와 이야기하며 쓰기 ---------- */
